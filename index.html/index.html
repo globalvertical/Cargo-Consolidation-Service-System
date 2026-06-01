@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global Vertical Logistics | Supplier Cargo Consolidation</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs/dist/exceljs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#edf1f6;
+      --panel:#ffffff;
+      --panel-2:#f6f8fb;
+      --navy:#143053;
+      --navy-2:#1d426f;
+      --gold:#c9a25b;
+      --gold-2:#e1c27d;
+      --text:#1b2733;
+      --muted:#677789;
+      --line:#d8e0ea;
+      --success:#1f9d66;
+      --danger:#d9534f;
+      --shadow:0 18px 45px rgba(18,36,64,.10);
+      --shadow-soft:0 10px 24px rgba(18,36,64,.08);
+      --radius:20px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      color:var(--text);
+      font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(201,162,91,.12), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(20,48,83,.10), transparent 28%),
+        linear-gradient(180deg,#f7f9fc 0%, #eef3f8 100%);
+    }
+
+    .shell{
+      max-width:1600px;
+      margin:0 auto;
+      padding:18px 18px 28px;
+    }
+
+    .hero{
+      background:linear-gradient(135deg, rgba(20,48,83,.98) 0%, rgba(29,66,111,.96) 55%, rgba(17,29,52,.98) 100%);
+      color:#fff;
+      border-radius:28px;
+      padding:22px 24px;
+      box-shadow:var(--shadow);
+      position:relative;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .hero::before{
+      content:"";
+      position:absolute;
+      inset:-80px -80px auto auto;
+      width:260px;height:260px;
+      background:radial-gradient(circle, rgba(225,194,125,.22), transparent 60%);
+      pointer-events:none;
+    }
+    .hero::after{
+      content:"";
+      position:absolute;
+      left:-100px;bottom:-120px;
+      width:420px;height:420px;
+      background:radial-gradient(circle, rgba(255,255,255,.08), transparent 65%);
+      pointer-events:none;
+    }
+    .hero-top{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;position:relative;z-index:1;
+    }
+    .brand{
+      display:flex;align-items:center;gap:16px;min-width:0;
+    }
+    .brand img{
+      width:70px;height:70px;object-fit:contain;border-radius:18px;
+      background:rgba(255,255,255,.92);
+      padding:8px;
+      box-shadow:0 10px 22px rgba(0,0,0,.18);
+      flex:0 0 auto;
+    }
+    .brand h1{
+      margin:0;
+      font-size:30px;line-height:1.1;font-weight:800;letter-spacing:.2px;
+    }
+    .brand p{
+      margin:6px 0 0;
+      color:rgba(255,255,255,.78);
+      font-size:14px;
+    }
+    .hero-meta{
+      text-align:right;
+      font-size:13px;
+      color:rgba(255,255,255,.78);
+      line-height:1.7;
+    }
+    .hero-meta strong{color:#fff;font-weight:700}
+
+    .toolbar{
+      margin-top:18px;
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap:14px;
+      align-items:start;
+    }
+    .toolbar-left,
+    .toolbar-right{
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.12);
+      backdrop-filter: blur(10px);
+      border-radius:22px;
+      padding:14px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08) inset;
+    }
+    .toolbar-left{
+      display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+    }
+    .search{
+      flex:1 1 250px;
+      display:flex;align-items:center;gap:10px;
+      background:#fff;
+      border-radius:16px;
+      padding:12px 14px;
+      border:1px solid rgba(255,255,255,.18);
+      box-shadow:var(--shadow-soft);
+    }
+    .search input{
+      border:none;outline:none;background:transparent;width:100%;
+      font-size:14px;color:var(--text);
+    }
+    .search span{color:var(--muted)}
+    .toolbar-right{
+      display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;
+    }
+
+    .btn{
+      border:none;outline:none;cursor:pointer;
+      border-radius:16px;
+      padding:11px 16px;
+      font-size:14px;
+      font-weight:700;
+      display:inline-flex;align-items:center;gap:8px;
+      transition:.22s ease;
+      white-space:nowrap;
+    }
+    .btn:hover{transform:translateY(-1px);filter:brightness(1.03)}
+    .btn-primary{background:linear-gradient(135deg,var(--gold) 0%, var(--gold-2) 100%);color:#1d2630}
+    .btn-dark{background:linear-gradient(135deg,#213c62,#12253f);color:#fff;border:1px solid rgba(255,255,255,.08)}
+    .btn-soft{background:#fff;color:var(--navy);border:1px solid var(--line)}
+    .btn-green{background:linear-gradient(135deg,#21a06b,#138256);color:#fff}
+    .btn-red{background:linear-gradient(135deg,#e45d5d,#c73636);color:#fff}
+
+    .grid{
+      margin-top:18px;
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap:18px;
+      align-items:start;
+    }
+
+    .panel{
+      background:rgba(255,255,255,.94);
+      border:1px solid rgba(216,224,234,.9);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .panel-hd{
+      padding:18px 18px 14px;
+      border-bottom:1px solid var(--line);
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+      background:linear-gradient(180deg,#fff,#f8fbff);
+    }
+    .panel-hd h2,.panel-hd h3{
+      margin:0;
+      font-size:18px;
+      color:var(--navy);
+      letter-spacing:.2px;
+    }
+    .panel-hd small{color:var(--muted)}
+    .panel-bd{padding:18px}
+
+    .customer-list{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      max-height:calc(100vh - 260px);
+      overflow:auto;
+      padding-right:2px;
+    }
+    .customer-card{
+      background:linear-gradient(180deg,#fff,#fbfcfe);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:14px;
+      cursor:pointer;
+      transition:.22s ease;
+      box-shadow:0 8px 18px rgba(15,30,55,.04);
+    }
+    .customer-card:hover{transform:translateY(-1px);border-color:#c9d5e5}
+    .customer-card.active{
+      background:linear-gradient(135deg, rgba(20,48,83,.98), rgba(29,66,111,.95));
+      color:#fff;border-color:transparent;
+    }
+    .customer-card-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+    .customer-name{font-weight:800;font-size:16px;line-height:1.25}
+    .customer-meta{margin-top:8px;font-size:12px;color:var(--muted);line-height:1.6}
+    .customer-card.active .customer-meta{color:rgba(255,255,255,.78)}
+    .tag{
+      display:inline-flex;align-items:center;gap:6px;
+      padding:6px 10px;border-radius:999px;
+      background:rgba(201,162,91,.12);color:var(--navy);
+      font-size:12px;font-weight:700;
+      white-space:nowrap;
+    }
+    .customer-card.active .tag{background:rgba(255,255,255,.12);color:#fff}
+    .card-actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+    .mini-btn{
+      border:none;cursor:pointer;
+      padding:8px 10px;border-radius:12px;font-size:12px;font-weight:700;
+      background:#eef3f9;color:var(--navy);
+    }
+    .customer-card.active .mini-btn{background:rgba(255,255,255,.1);color:#fff}
+
+    .stat-grid{
+      margin-top:14px;
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:12px;
+    }
+    .stat{
+      background:linear-gradient(180deg,#fff,#f9fbfe);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:14px;
+      box-shadow:0 8px 18px rgba(15,30,55,.04);
+    }
+    .stat .v{font-size:24px;font-weight:900;color:var(--navy)}
+    .stat .l{margin-top:6px;font-size:12px;color:var(--muted)}
+
+    .customer-form{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:12px;
+    }
+    .field{
+      display:flex;flex-direction:column;gap:8px;
+    }
+    .field.full{grid-column:1/-1}
+    .field label{
+      font-size:13px;
+      color:var(--muted);
+      font-weight:700;
+    }
+    .field input,.field textarea,.field select{
+      width:100%;
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px 14px;
+      background:#fff;
+      color:var(--text);
+      font:inherit;
+      outline:none;
+      transition:.2s;
+    }
+    .field textarea{min-height:92px;resize:vertical}
+    .field input:focus,.field textarea:focus,.field select:focus{
+      border-color:rgba(201,162,91,.8);
+      box-shadow:0 0 0 4px rgba(201,162,91,.12);
+    }
+
+    .section-actions{
+      margin-top:14px;
+      display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+    }
+    .hint{color:var(--muted);font-size:12px}
+
+    .supplier-tools{
+      display:flex;gap:10px;flex-wrap:wrap;
+    }
+
+    .table-wrap{
+      margin-top:18px;
+      overflow:auto;
+      border-radius:18px;
+      border:1px solid var(--line);
+      box-shadow:var(--shadow-soft);
+      background:#fff;
+    }
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      min-width:1320px;
+    }
+    thead th{
+      position:sticky; top:0;
+      background:linear-gradient(180deg,#173153,#102540);
+      color:#fff;
+      font-size:13px;
+      text-align:center;
+      padding:14px 10px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      white-space:nowrap;
+      z-index:2;
+    }
+    tbody td{
+      border-bottom:1px solid #ecf0f5;
+      border-right:1px solid #f0f3f7;
+      padding:12px 10px;
+      font-size:13px;
+      text-align:center;
+      vertical-align:middle;
+      color:#2a3644;
+      background:#fff;
+    }
+    tbody tr:nth-child(even) td{background:#fafcff}
+    tbody tr:hover td{background:#f3f8ff}
+    tbody td.text-left{text-align:left}
+    .img-thumb{
+      width:58px;height:58px;border-radius:12px;object-fit:cover;
+      border:1px solid var(--line);cursor:pointer;background:#f1f4f8;
+    }
+    .row-actions{
+      display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+    }
+    .row-actions .mini-btn{padding:7px 9px}
+
+    .empty{
+      padding:28px 18px;
+      color:var(--muted);
+      text-align:center;
+    }
+
+    .modal-backdrop{
+      position:fixed;inset:0;background:rgba(14,24,40,.58);
+      display:none;align-items:center;justify-content:center;
+      z-index:1000;padding:18px;
+      backdrop-filter:blur(7px);
+    }
+    .modal-backdrop.show{display:flex}
+    .modal{
+      width:min(860px,100%);
+      max-height:92vh;
+      overflow:auto;
+      background:#fff;
+      border-radius:24px;
+      box-shadow:0 30px 80px rgba(0,0,0,.25);
+      border:1px solid rgba(255,255,255,.2);
+    }
+    .modal .panel-hd{
+      position:sticky;top:0;z-index:2;
+    }
+    .modal-close{
+      border:none;background:#edf2f7;color:var(--navy);width:38px;height:38px;border-radius:12px;
+      font-size:22px;cursor:pointer;
+    }
+
+    .image-preview{
+      width:100%;
+      max-height:220px;
+      object-fit:contain;
+      border:1px dashed var(--line);
+      border-radius:16px;
+      background:#fbfcfe;
+      display:none;
+    }
+
+    .toast{
+      position:fixed;right:18px;bottom:18px;
+      background:#162c4a;color:#fff;
+      padding:14px 16px;
+      border-radius:16px;
+      box-shadow:var(--shadow);
+      transform:translateY(120%);
+      transition:.25s ease;
+      z-index:2000;
+      max-width:min(420px, calc(100vw - 36px));
+      font-size:14px;
+    }
+    .toast.show{transform:translateY(0)}
+    .toast.success{background:#1f9d66}
+    .toast.error{background:#d9534f}
+
+    .report-scope{
+      display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+      margin-top:8px;
+    }
+    .report-scope label{font-size:12px;color:var(--muted);font-weight:700}
+    .report-scope select{
+      border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;
+      font:inherit;color:var(--text);
+    }
+
+    #printReport{
+      position:fixed;
+      left:-10000px;
+      top:0;
+      width:1180px;
+      background:#fff;
+      color:#111;
+      font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
+    }
+    .report-page{
+      padding:26px 28px 18px;
+      page-break-after:always;
+    }
+    .report-head{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+      padding-bottom:16px;
+      border-bottom:3px solid #d8b26a;
+      margin-bottom:18px;
+    }
+    .report-head .brand-mini{
+      display:flex;gap:12px;align-items:center;
+    }
+    .report-head img{width:58px;height:58px;object-fit:contain;border-radius:14px;background:#fff;border:1px solid #e6eaf0;padding:6px}
+    .report-head h2{margin:0;font-size:24px;color:#183152}
+    .report-head p{margin:4px 0 0;color:#667789;font-size:13px}
+    .report-meta{
+      text-align:right;
+      color:#445465;
+      font-size:12px;
+      line-height:1.7;
+    }
+    .report-block{
+      margin-top:14px;
+      border:1px solid #dfe6ef;
+      border-radius:16px;
+      overflow:hidden;
+    }
+    .report-block-hd{
+      padding:12px 14px;
+      background:linear-gradient(180deg,#f7f9fc,#eef3f8);
+      color:#173153;
+      font-weight:800;
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+    }
+    .report-info{
+      padding:14px;
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:10px 16px;
+      border-bottom:1px solid #e8edf3;
+    }
+    .report-info div{
+      font-size:12px;color:#445465;line-height:1.6;
+    }
+    .report-info strong{color:#162c4a}
+    .report-table{
+      width:100%;
+      border-collapse:collapse;
+      table-layout:fixed;
+    }
+    .report-table th,.report-table td{
+      border:1px solid #dfe6ef;
+      padding:8px 6px;
+      font-size:11px;
+      text-align:center;
+      vertical-align:middle;
+      word-break:break-word;
+    }
+    .report-table th{
+      background:#173153;color:#fff;font-weight:700;
+    }
+    .report-table tbody tr:nth-child(even) td{background:#fafcff}
+    .report-thumb{
+      width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid #dfe6ef;
+    }
+    .report-total{
+      display:flex;justify-content:flex-end;gap:18px;flex-wrap:wrap;
+      padding:12px 14px;
+      background:#fbfcfe;
+      border-top:1px solid #e8edf3;
+      font-size:12px;
+      color:#314156;
+      font-weight:700;
+    }
+
+    @media (max-width: 1200px){
+      .grid{grid-template-columns:1fr}
+      .customer-list{max-height:none}
+      .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .toolbar{grid-template-columns:1fr}
+    }
+    @media (max-width: 760px){
+      .hero-top{flex-direction:column;align-items:flex-start}
+      .hero-meta{text-align:left}
+      .brand h1{font-size:24px}
+      .customer-form{grid-template-columns:1fr}
+      .stat-grid{grid-template-columns:1fr}
+      .toolbar-right,.toolbar-left{width:100%}
+    }
+    @media print{
+      .hero,.toolbar,.grid,.modal-backdrop,.toast{display:none!important}
+      body{background:#fff}
+      #printReport{position:static;left:auto;width:100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="hero-top">
+        <div class="brand">
+          <img id="companyLogo" src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/%E7%89%A9%E6%B5%812%E5%8C%BA-dkbmqyEwRpCWYlCwerPor5PnXOLdLn.jpg" alt="Global Vertical Logistics">
+          <div>
+            <h1>Supplier Cargo Consolidation Report</h1>
+            <p>Global Vertical Logistics · Customer-based cargo consolidation management</p>
+          </div>
+        </div>
+        <div class="hero-meta">
+          <div><strong>Updated:</strong> <span id="globalUpdated">-</span></div>
+          <div><strong>Current Customer:</strong> <span id="currentCustomerName">-</span></div>
+          <div><strong>Records:</strong> <span id="globalRecordCount">0</span></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="search">
+            <span>🔎</span>
+            <input id="customerSearch" type="text" placeholder="Search customer / supplier / cargo..." />
+          </div>
+          <button class="btn btn-soft" onclick="openCustomerModal('add')">➕ 新增客户</button>
+          <button class="btn btn-dark" onclick="backupData()">📦 备份数据</button>
+          <button class="btn btn-soft" onclick="document.getElementById('importFile').click()">📥 导入备份</button>
+          <input id="importFile" type="file" accept=".json" hidden onchange="importData(event)">
+        </div>
+        <div class="toolbar-right">
+          <div class="report-scope">
+            <label for="exportScope">导出范围</label>
+            <select id="exportScope">
+              <option value="all">全部客户</option>
+              <option value="current">当前客户</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="exportToExcel()">📊 导出 Excel</button>
+          <button class="btn btn-green" onclick="exportToPDF()">📄 导出 PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <aside class="panel">
+        <div class="panel-hd">
+          <div>
+            <h2>客户分类</h2>
+            <small>按客户分别管理集货数据</small>
+          </div>
+          <button class="btn btn-soft" style="padding:9px 12px" onclick="openCustomerModal('add')">+ 客户</button>
+        </div>
+        <div class="panel-bd">
+          <div id="customerList" class="customer-list"></div>
+        </div>
+      </aside>
+
+      <main class="panel">
+        <div class="panel-hd">
+          <div>
+            <h2>客户信息与供应商明细</h2>
+            <small>新增 / 修改 / 删除 / 保存都按当前客户维度管理</small>
+          </div>
+          <div class="tag" id="customerTag">未选择客户</div>
+        </div>
+
+        <div class="panel-bd">
+          <div class="customer-form">
+            <div class="field">
+              <label>客户名称</label>
+              <input id="detailCustomerName" type="text" placeholder="例如：Sabia Group Pty Ltd">
+            </div>
+            <div class="field">
+              <label>联系人</label>
+              <input id="detailContact" type="text" placeholder="客户联系人">
+            </div>
+            <div class="field">
+              <label>联系电话</label>
+              <input id="detailPhone" type="text" placeholder="联系电话">
+            </div>
+            <div class="field">
+              <label>更新时间</label>
+              <input id="detailUpdatedAt" type="text" readonly>
+            </div>
+            <div class="field full">
+              <label>客户地址</label>
+              <input id="detailAddress" type="text" placeholder="客户地址">
+            </div>
+            <div class="field full">
+              <label>客户备注</label>
+              <textarea id="detailNotes" placeholder="备注、装运偏好、跟进信息等"></textarea>
+            </div>
+          </div>
+
+          <div class="section-actions">
+            <div class="supplier-tools">
+              <button class="btn btn-dark" onclick="saveCurrentCustomer()">💾 保存客户信息</button>
+              <button class="btn btn-soft" onclick="openSupplierModal('add')">➕ 新增供应商</button>
+              <button class="btn btn-soft" onclick="refreshView()">🔄 刷新视图</button>
+            </div>
+            <div class="hint">客户信息保存后会自动更新当前时间；供应商明细可单独编辑 / 删除。</div>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat"><div class="v" id="statSuppliers">0</div><div class="l">供应商数量</div></div>
+            <div class="stat"><div class="v" id="statQty">0</div><div class="l">货物总数量</div></div>
+            <div class="stat"><div class="v" id="statWeight">0.00</div><div class="l">总重量 (kg)</div></div>
+            <div class="stat"><div class="v" id="statVolume">0.0000</div><div class="l">总体积 (m³)</div></div>
+          </div>
+
+          <div class="table-wrap" style="margin-top:18px">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:60px">No.</th>
+                  <th>Supplier</th>
+                  <th>Contact</th>
+                  <th>Phone</th>
+                  <th>Cargo</th>
+                  <th>Qty</th>
+                  <th>L(cm)</th>
+                  <th>W(cm)</th>
+                  <th>H(cm)</th>
+                  <th>Weight(kg)</th>
+                  <th>Vol(m³)</th>
+                  <th>Updated</th>
+                  <th>Image</th>
+                  <th>Remarks</th>
+                  <th style="width:140px">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="supplierBody"></tbody>
+            </table>
+            <div id="emptyState" class="empty" style="display:none">当前客户暂无供应商记录，请点击“新增供应商”。</div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Customer Modal -->
+  <div class="modal-backdrop" id="customerModal">
+    <div class="modal">
+      <div class="panel-hd">
+        <div>
+          <h3 id="customerModalTitle">新增客户</h3>
+          <small>客户分类信息</small>
+        </div>
+        <button class="modal-close" onclick="closeModal('customerModal')">&times;</button>
+      </div>
+      <div class="panel-bd">
+        <input type="hidden" id="customerEditId">
+        <div class="customer-form">
+          <div class="field">
+            <label>客户名称 *</label>
+            <input id="customerNameInput" type="text" required>
+          </div>
+          <div class="field">
+            <label>联系人</label>
+            <input id="customerContactInput" type="text">
+          </div>
+          <div class="field">
+            <label>联系电话</label>
+            <input id="customerPhoneInput" type="text">
+          </div>
+          <div class="field">
+            <label>更新时间</label>
+            <input id="customerUpdatedInput" type="text" readonly>
+          </div>
+          <div class="field full">
+            <label>客户地址</label>
+            <input id="customerAddressInput" type="text">
+          </div>
+          <div class="field full">
+            <label>客户备注</label>
+            <textarea id="customerNotesInput"></textarea>
+          </div>
+        </div>
+        <div class="section-actions">
+          <div class="supplier-tools">
+            <button class="btn btn-dark" onclick="saveCustomerFromModal()">保存客户</button>
+            <button class="btn btn-red" id="deleteCustomerBtn" style="display:none" onclick="deleteCustomerByModal()">删除客户</button>
+          </div>
+          <div class="hint">修改后会记录更新时间；删除客户会同时删除该客户的所有供应商数据。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supplier Modal -->
+  <div class="modal-backdrop" id="supplierModal">
+    <div class="modal">
+      <div class="panel-hd">
+        <div>
+          <h3 id="supplierModalTitle">新增供应商</h3>
+          <small>当前客户下的供应商记录</small>
+        </div>
+        <button class="modal-close" onclick="closeModal('supplierModal')">&times;</button>
+      </div>
+      <div class="panel-bd">
+        <input type="hidden" id="supplierEditId">
+        <div class="customer-form">
+          <div class="field">
+            <label>供应商名称 *</label>
+            <input id="supplierNameInput" type="text">
+          </div>
+          <div class="field">
+            <label>联系人 *</label>
+            <input id="supplierContactInput" type="text">
+          </div>
+          <div class="field">
+            <label>联系电话 *</label>
+            <input id="supplierPhoneInput" type="text">
+          </div>
+          <div class="field">
+            <label>货物名称 *</label>
+            <input id="supplierCargoInput" type="text">
+          </div>
+          <div class="field">
+            <label>数量 *</label>
+            <input id="supplierQtyInput" type="number" min="1" step="1">
+          </div>
+          <div class="field">
+            <label>重量(kg) *</label>
+            <input id="supplierWeightInput" type="number" min="0" step="0.01">
+          </div>
+          <div class="field">
+            <label>长度(cm) *</label>
+            <input id="supplierLengthInput" type="number" min="0" step="0.1">
+          </div>
+          <div class="field">
+            <label>宽度(cm) *</label>
+            <input id="supplierWidthInput" type="number" min="0" step="0.1">
+          </div>
+          <div class="field">
+            <label>高度(cm) *</label>
+            <input id="supplierHeightInput" type="number" min="0" step="0.1">
+          </div>
+          <div class="field">
+            <label>更新时间</label>
+            <input id="supplierUpdatedInput" type="text" readonly>
+          </div>
+          <div class="field full">
+            <label>备注</label>
+            <input id="supplierRemarksInput" type="text">
+          </div>
+          <div class="field full">
+            <label>货物图片（本地上传 / 图片URL）</label>
+            <input id="supplierImageFileInput" type="file" accept="image/*" onchange="previewSupplierImage(event)">
+          </div>
+          <div class="field full">
+            <input id="supplierImageUrlInput" type="text" placeholder="https://example.com/image.jpg" onchange="previewSupplierImageUrl()">
+          </div>
+          <div class="field full">
+            <img id="supplierImagePreview" class="image-preview" alt="preview">
+          </div>
+        </div>
+        <div class="section-actions">
+          <div class="supplier-tools">
+            <button class="btn btn-dark" onclick="saveSupplierFromModal()">保存供应商</button>
+            <button class="btn btn-red" id="deleteSupplierBtn" style="display:none" onclick="deleteSupplierByModal()">删除供应商</button>
+          </div>
+          <div class="hint">图片会在页面、PDF 和可转换的 Excel 图片列中显示；本地上传图片效果最好。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden report area for PDF -->
+  <div id="printReport"></div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'gvl_consolidation_v2';
+    const LOGO_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/%E7%89%A9%E6%B5%812%E5%8C%BA-dkbmqyEwRpCWYlCwerPor5PnXOLdLn.jpg';
+
+    let app = {
+      customers: [],
+      selectedCustomerId: null,
+      updatedAt: null
+    };
+
+    let customerModalMode = 'add';
+    let supplierModalMode = 'add';
+
+    const $ = (id) => document.getElementById(id);
+
+    function uid() {
+      return 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    }
+
+    function nowText() {
+      return new Date().toLocaleString('zh-CN', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: false
+      });
+    }
+
+    function isoNow() {
+      return new Date().toISOString();
+    }
+
+    function fmtNumber(v, fixed = 2) {
+      const n = Number(v || 0);
+      return Number.isFinite(n) ? n.toFixed(fixed) : (0).toFixed(fixed);
+    }
+
+    function calcVolume(s) {
+      const l = Number(s.length || 0);
+      const w = Number(s.width || 0);
+      const h = Number(s.height || 0);
+      const q = Number(s.quantity || 0);
+      return (l * w * h * q) / 1000000;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+    }
+
+    function showToast(message, type = 'success') {
+      const t = $('toast');
+      t.textContent = message;
+      t.className = 'toast ' + type + ' show';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          app = JSON.parse(raw);
+        } catch (e) {
+          console.warn('Failed to parse saved data', e);
+        }
+      }
+      if (!app.customers || !Array.isArray(app.customers) || !app.customers.length) {
+        app = {
+          customers: [{
+            id: uid(),
+            name: 'Sabia Group Pty Ltd',
+            contact: 'Maggie',
+            phone: '13138853413',
+            address: '',
+            notes: '',
+            updatedAt: isoNow(),
+            suppliers: [{
+              id: uid(),
+              supplierName: 'Maggie',
+              contactPerson: 'Maggie',
+              contactPhone: '13138853413',
+              cargoName: 'Water Flosser',
+              quantity: 1,
+              length: 47,
+              width: 46,
+              height: 26,
+              weight: 14,
+              volume: calcVolume({quantity:1,length:47,width:46,height:26}),
+              image: '',
+              remarks: '',
+              updatedAt: isoNow()
+            }]
+          }],
+          selectedCustomerId: null,
+          updatedAt: isoNow()
+        };
+      }
+      if (!app.selectedCustomerId || !app.customers.some(c => c.id === app.selectedCustomerId)) {
+        app.selectedCustomerId = app.customers[0].id;
+      }
+      syncAll();
+    }
+
+    function saveState(silent = false) {
+      app.updatedAt = isoNow();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(app));
+      if (!silent) {
+        showToast('数据已保存', 'success');
+      }
+      syncHeader();
+    }
+
+    function getSelectedCustomer() {
+      return app.customers.find(c => c.id === app.selectedCustomerId) || null;
+    }
+
+    function syncHeader() {
+      $('globalUpdated').textContent = app.updatedAt ? new Date(app.updatedAt).toLocaleString('zh-CN') : '-';
+      $('globalRecordCount').textContent = app.customers.reduce((sum, c) => sum + (c.suppliers ? c.suppliers.length : 0), 0);
+      const selected = getSelectedCustomer();
+      $('currentCustomerName').textContent = selected ? selected.name : '-';
+      $('customerTag').textContent = selected ? selected.name : '未选择客户';
+    }
+
+    function syncAll() {
+      syncHeader();
+      renderCustomerList();
+      renderCurrentCustomer();
+      renderSupplierTable();
+      updateStats();
+    }
+
+    function renderCustomerList() {
+      const list = $('customerList');
+      const keyword = ($('customerSearch').value || '').trim().toLowerCase();
+      const customers = app.customers.filter(c => {
+        if (!keyword) return true;
+        const hay = [
+          c.name, c.contact, c.phone, c.address, c.notes,
+          ...(c.suppliers || []).map(s => [s.supplierName, s.contactPerson, s.contactPhone, s.cargoName, s.remarks].join(' '))
+        ].join(' ').toLowerCase();
+        return hay.includes(keyword);
+      });
+
+      if (!customers.length) {
+        list.innerHTML = '<div class="empty">没有匹配的客户或供应商记录。</div>';
+        return;
+      }
+
+      list.innerHTML = customers.map(c => {
+        const supplierCount = (c.suppliers || []).length;
+        const qty = (c.suppliers || []).reduce((s, x) => s + Number(x.quantity || 0), 0);
+        const active = c.id === app.selectedCustomerId ? 'active' : '';
+        return `
+          <div class="customer-card ${active}" onclick="selectCustomer('${c.id}')">
+            <div class="customer-card-head">
+              <div>
+                <div class="customer-name">${escapeHtml(c.name || '未命名客户')}</div>
+                <div class="customer-meta">
+                  联系人：${escapeHtml(c.contact || '-')}<br>
+                  电话：${escapeHtml(c.phone || '-')}<br>
+                  更新：${escapeHtml(c.updatedAt ? new Date(c.updatedAt).toLocaleString('zh-CN') : '-')}
+                </div>
+              </div>
+              <span class="tag">${supplierCount} 供应商</span>
+            </div>
+            <div class="card-actions">
+              <button class="mini-btn" onclick="event.stopPropagation(); openCustomerModal('edit','${c.id}')">编辑</button>
+              <button class="mini-btn" onclick="event.stopPropagation(); deleteCustomer('${c.id}')">删除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCurrentCustomer() {
+      const c = getSelectedCustomer();
+      if (!c) return;
+      $('detailCustomerName').value = c.name || '';
+      $('detailContact').value = c.contact || '';
+      $('detailPhone').value = c.phone || '';
+      $('detailAddress').value = c.address || '';
+      $('detailNotes').value = c.notes || '';
+      $('detailUpdatedAt').value = c.updatedAt ? new Date(c.updatedAt).toLocaleString('zh-CN') : '';
+    }
+
+    function updateStats() {
+      const c = getSelectedCustomer();
+      const suppliers = c?.suppliers || [];
+      $('statSuppliers').textContent = suppliers.length;
+      $('statQty').textContent = suppliers.reduce((s, x) => s + Number(x.quantity || 0), 0);
+      $('statWeight').textContent = fmtNumber(suppliers.reduce((s, x) => s + Number(x.weight || 0) * Number(x.quantity || 0), 0), 2);
+      $('statVolume').textContent = fmtNumber(suppliers.reduce((s, x) => s + Number(x.volume || 0), 0), 4);
+    }
+
+    function renderSupplierTable() {
+      const c = getSelectedCustomer();
+      const body = $('supplierBody');
+      const empty = $('emptyState');
+
+      if (!c) {
+        body.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+
+      const suppliers = c.suppliers || [];
+      if (!suppliers.length) {
+        body.innerHTML = '';
+        empty.style.display = 'block';
+        updateStats();
+        return;
+      }
+
+      empty.style.display = 'none';
+      body.innerHTML = suppliers.map((s, idx) => {
+        const vol = Number(s.volume ?? calcVolume(s));
+        const img = s.image ? `<img src="${escapeHtml(s.image)}" class="img-thumb" onclick="openImageViewer('${escapeHtml(s.image)}')">` : '<span style="color:#9aa6b2">-</span>';
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td class="text-left">${escapeHtml(s.supplierName || '-')}</td>
+            <td>${escapeHtml(s.contactPerson || '-')}</td>
+            <td>${escapeHtml(s.contactPhone || '-')}</td>
+            <td class="text-left">${escapeHtml(s.cargoName || '-')}</td>
+            <td>${escapeHtml(s.quantity ?? '-')}</td>
+            <td>${escapeHtml(s.length ?? '-')}</td>
+            <td>${escapeHtml(s.width ?? '-')}</td>
+            <td>${escapeHtml(s.height ?? '-')}</td>
+            <td>${escapeHtml(s.weight ?? '-')}</td>
+            <td>${fmtNumber(vol, 4)}</td>
+            <td>${escapeHtml(s.updatedAt ? new Date(s.updatedAt).toLocaleString('zh-CN') : '-')}</td>
+            <td>${img}</td>
+            <td class="text-left">${escapeHtml(s.remarks || '-')}</td>
+            <td>
+              <div class="row-actions">
+                <button class="mini-btn" onclick="openSupplierModal('edit','${s.id}')">编辑</button>
+                <button class="mini-btn" onclick="deleteSupplier('${s.id}')">删除</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      updateStats();
+    }
+
+    function selectCustomer(id) {
+      app.selectedCustomerId = id;
+      saveState(true);
+      syncAll();
+    }
+
+    function refreshView() {
+      syncAll();
+      showToast('视图已刷新');
+    }
+
+    function openModal(id) { $(id).classList.add('show'); }
+    function closeModal(id) { $(id).classList.remove('show'); }
+
+    function openCustomerModal(mode, id = null) {
+      customerModalMode = mode;
+      const title = $('customerModalTitle');
+      const delBtn = $('deleteCustomerBtn');
+      const editId = $('customerEditId');
+      if (mode === 'add') {
+        title.textContent = '新增客户';
+        delBtn.style.display = 'none';
+        editId.value = '';
+        $('customerNameInput').value = '';
+        $('customerContactInput').value = '';
+        $('customerPhoneInput').value = '';
+        $('customerAddressInput').value = '';
+        $('customerNotesInput').value = '';
+        $('customerUpdatedInput').value = nowText();
+      } else {
+        const c = app.customers.find(x => x.id === id);
+        if (!c) return;
+        title.textContent = '修改客户';
+        delBtn.style.display = 'inline-flex';
+        editId.value = c.id;
+        $('customerNameInput').value = c.name || '';
+        $('customerContactInput').value = c.contact || '';
+        $('customerPhoneInput').value = c.phone || '';
+        $('customerAddressInput').value = c.address || '';
+        $('customerNotesInput').value = c.notes || '';
+        $('customerUpdatedInput').value = c.updatedAt ? new Date(c.updatedAt).toLocaleString('zh-CN') : nowText();
+      }
+      openModal('customerModal');
+    }
+
+    function saveCustomerFromModal() {
+      const name = $('customerNameInput').value.trim();
+      if (!name) {
+        showToast('客户名称不能为空', 'error');
+        return;
+      }
+      const id = $('customerEditId').value;
+      const data = {
+        name,
+        contact: $('customerContactInput').value.trim(),
+        phone: $('customerPhoneInput').value.trim(),
+        address: $('customerAddressInput').value.trim(),
+        notes: $('customerNotesInput').value.trim()
+      };
+      if (!id) {
+        const customer = { id: uid(), ...data, updatedAt: isoNow(), suppliers: [] };
+        app.customers.unshift(customer);
+        app.selectedCustomerId = customer.id;
+        showToast('客户已新增');
+      } else {
+        const c = app.customers.find(x => x.id === id);
+        if (!c) return;
+        Object.assign(c, data, { updatedAt: isoNow() });
+        app.selectedCustomerId = c.id;
+        showToast('客户已更新');
+      }
+      saveState(true);
+      closeModal('customerModal');
+      syncAll();
+    }
+
+    function deleteCustomerByModal() {
+      const id = $('customerEditId').value;
+      if (id) deleteCustomer(id);
+      closeModal('customerModal');
+    }
+
+    function deleteCustomer(id) {
+      const c = app.customers.find(x => x.id === id);
+      if (!c) return;
+      if (!confirm(`确定删除客户「${c.name}」及其所有供应商记录吗？`)) return;
+      app.customers = app.customers.filter(x => x.id !== id);
+      if (!app.customers.length) {
+        app.customers = [{
+          id: uid(), name: '新客户', contact: '', phone: '', address: '', notes: '', updatedAt: isoNow(), suppliers: []
+        }];
+      }
+      app.selectedCustomerId = app.customers[0].id;
+      saveState(true);
+      syncAll();
+      showToast('客户已删除');
+    }
+
+    function saveCurrentCustomer() {
+      const c = getSelectedCustomer();
+      if (!c) return;
+      const name = $('detailCustomerName').value.trim();
+      if (!name) {
+        showToast('客户名称不能为空', 'error');
+        return;
+      }
+      c.name = name;
+      c.contact = $('detailContact').value.trim();
+      c.phone = $('detailPhone').value.trim();
+      c.address = $('detailAddress').value.trim();
+      c.notes = $('detailNotes').value.trim();
+      c.updatedAt = isoNow();
+      saveState(true);
+      syncAll();
+      showToast('客户信息已保存');
+    }
+
+    function openSupplierModal(mode, id = null) {
+      const c = getSelectedCustomer();
+      if (!c) {
+        showToast('请先选择客户', 'error');
+        return;
+      }
+      supplierModalMode = mode;
+      $('supplierModalTitle').textContent = mode === 'add' ? '新增供应商' : '修改供应商';
+      $('deleteSupplierBtn').style.display = mode === 'edit' ? 'inline-flex' : 'none';
+      $('supplierEditId').value = mode === 'edit' ? id : '';
+      $('supplierNameInput').value = '';
+      $('supplierContactInput').value = '';
+      $('supplierPhoneInput').value = '';
+      $('supplierCargoInput').value = '';
+      $('supplierQtyInput').value = '';
+      $('supplierWeightInput').value = '';
+      $('supplierLengthInput').value = '';
+      $('supplierWidthInput').value = '';
+      $('supplierHeightInput').value = '';
+      $('supplierRemarksInput').value = '';
+      $('supplierImageFileInput').value = '';
+      $('supplierImageUrlInput').value = '';
+      $('supplierImagePreview').style.display = 'none';
+      $('supplierImagePreview').src = '';
+      $('supplierUpdatedInput').value = nowText();
+
+      if (mode === 'edit') {
+        const s = c.suppliers.find(x => x.id === id);
+        if (!s) return;
+        $('supplierNameInput').value = s.supplierName || '';
+        $('supplierContactInput').value = s.contactPerson || '';
+        $('supplierPhoneInput').value = s.contactPhone || '';
+        $('supplierCargoInput').value = s.cargoName || '';
+        $('supplierQtyInput').value = s.quantity ?? '';
+        $('supplierWeightInput').value = s.weight ?? '';
+        $('supplierLengthInput').value = s.length ?? '';
+        $('supplierWidthInput').value = s.width ?? '';
+        $('supplierHeightInput').value = s.height ?? '';
+        $('supplierRemarksInput').value = s.remarks || '';
+        if (s.image) {
+          $('supplierImagePreview').src = s.image;
+          $('supplierImagePreview').style.display = 'block';
+          $('supplierImageUrlInput').value = s.image.startsWith('data:') ? '' : s.image;
+        }
+        $('supplierUpdatedInput').value = s.updatedAt ? new Date(s.updatedAt).toLocaleString('zh-CN') : nowText();
+      }
+
+      openModal('supplierModal');
+    }
+
+    function previewSupplierImage(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        $('supplierImagePreview').src = e.target.result;
+        $('supplierImagePreview').style.display = 'block';
+        $('supplierImageUrlInput').value = '';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function previewSupplierImageUrl() {
+      const url = $('supplierImageUrlInput').value.trim();
+      if (!url) return;
+      $('supplierImagePreview').src = url;
+      $('supplierImagePreview').style.display = 'block';
+      $('supplierImageFileInput').value = '';
+    }
+
+    async function fileToDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function saveSupplierFromModal() {
+      const c = getSelectedCustomer();
+      if (!c) return;
+      const name = $('supplierNameInput').value.trim();
+      const contact = $('supplierContactInput').value.trim();
+      const phone = $('supplierPhoneInput').value.trim();
+      const cargo = $('supplierCargoInput').value.trim();
+      const qty = Number($('supplierQtyInput').value);
+      const weight = Number($('supplierWeightInput').value);
+      const length = Number($('supplierLengthInput').value);
+      const width = Number($('supplierWidthInput').value);
+      const height = Number($('supplierHeightInput').value);
+
+      if (!name || !contact || !phone || !cargo || !qty || !weight || !length || !width || !height) {
+        showToast('请把供应商必填项填写完整', 'error');
+        return;
+      }
+
+      let image = '';
+      const file = $('supplierImageFileInput').files?.[0];
+      const url = $('supplierImageUrlInput').value.trim();
+      if (file) image = await fileToDataURL(file);
+      else if (url) image = url;
+
+      const editId = $('supplierEditId').value;
+      if (supplierModalMode === 'edit' && editId) {
+        const s = c.suppliers.find(x => x.id === editId);
+        if (!s) return;
+        s.supplierName = name;
+        s.contactPerson = contact;
+        s.contactPhone = phone;
+        s.cargoName = cargo;
+        s.quantity = qty;
+        s.weight = weight;
+        s.length = length;
+        s.width = width;
+        s.height = height;
+        s.volume = calcVolume({ quantity: qty, length, width, height });
+        s.remarks = $('supplierRemarksInput').value.trim();
+        if (image) s.image = image;
+        s.updatedAt = isoNow();
+        showToast('供应商已更新');
+      } else {
+        c.suppliers.push({
+          id: uid(),
+          supplierName: name,
+          contactPerson: contact,
+          contactPhone: phone,
+          cargoName: cargo,
+          quantity: qty,
+          weight,
+          length,
+          width,
+          height,
+          volume: calcVolume({ quantity: qty, length, width, height }),
+          remarks: $('supplierRemarksInput').value.trim(),
+          image,
+          updatedAt: isoNow()
+        });
+        showToast('供应商已新增');
+      }
+
+      c.updatedAt = isoNow();
+      saveState(true);
+      closeModal('supplierModal');
+      syncAll();
+    }
+
+    function deleteSupplierByModal() {
+      const c = getSelectedCustomer();
+      if (!c) return;
+      const id = $('supplierEditId').value;
+      if (id) deleteSupplier(id);
+      closeModal('supplierModal');
+    }
+
+    function deleteSupplier(id) {
+      const c = getSelectedCustomer();
+      if (!c) return;
+      const s = c.suppliers.find(x => x.id === id);
+      if (!s) return;
+      if (!confirm(`确定删除供应商「${s.supplierName}」吗？`)) return;
+      c.suppliers = c.suppliers.filter(x => x.id !== id);
+      c.updatedAt = isoNow();
+      saveState(true);
+      syncAll();
+      showToast('供应商已删除');
+    }
+
+    function openImageViewer(src) {
+      const w = window.open('', '_blank');
+      if (w) {
+        w.document.write(`<title>Image</title><img src="${src}" style="max-width:100%;height:auto;display:block;margin:0 auto;">`);
+        w.document.close();
+      }
+    }
+
+    function backupData() {
+      const blob = new Blob([JSON.stringify(app, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `GVL_Cargo_Backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('备份已生成');
+    }
+
+    function importData(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!data.customers || !Array.isArray(data.customers)) throw new Error('invalid');
+          app = data;
+          if (!app.selectedCustomerId || !app.customers.some(c => c.id === app.selectedCustomerId)) {
+            app.selectedCustomerId = app.customers[0]?.id || null;
+          }
+          saveState(true);
+          syncAll();
+          showToast('导入成功');
+        } catch (err) {
+          console.error(err);
+          showToast('导入失败：文件格式不正确', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    async function fetchAsDataURL(src) {
+      if (!src) return null;
+      if (src.startsWith('data:')) return src;
+      try {
+        const res = await fetch(src, { mode: 'cors' });
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        return await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = e => resolve(e.target.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function extFromDataURL(dataUrl) {
+      const m = /^data:image\/([a-zA-Z0-9+.-]+);base64,/.exec(dataUrl || '');
+      return (m && m[1]) ? (m[1].toLowerCase() === 'jpeg' ? 'jpeg' : m[1].toLowerCase()) : 'png';
+    }
+
+    async function exportToExcel() {
+      if (typeof ExcelJS === 'undefined') {
+        showToast('ExcelJS 未加载完成，请稍后重试', 'error');
+        return;
+      }
+      showToast('正在生成 Excel ...');
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'Global Vertical Logistics';
+      workbook.created = new Date();
+      workbook.modified = new Date();
+
+      const scope = $('exportScope').value;
+      const customers = scope === 'current' ? [getSelectedCustomer()].filter(Boolean) : app.customers.slice();
+
+      // Summary sheet
+      const summary = workbook.addWorksheet('Summary', {
+        views: [{ state: 'frozen', ySplit: 4 }]
+      });
+      summary.columns = [
+        { header: 'Customer', key: 'customer', width: 26 },
+        { header: 'Contact', key: 'contact', width: 18 },
+        { header: 'Phone', key: 'phone', width: 16 },
+        { header: 'Address', key: 'address', width: 28 },
+        { header: 'Suppliers', key: 'suppliers', width: 12 },
+        { header: 'Qty', key: 'qty', width: 10 },
+        { header: 'Weight(kg)', key: 'weight', width: 14 },
+        { header: 'Volume(m³)', key: 'volume', width: 14 },
+        { header: 'Updated', key: 'updated', width: 22 }
+      ];
+      summary.addRow([]);
+      summary.mergeCells('A2:I2');
+      summary.getCell('A2').value = 'Global Vertical Logistics · Supplier Cargo Consolidation Report';
+      summary.getCell('A2').font = { bold: true, size: 16, color: { argb: 'FF173153' } };
+      summary.getCell('A2').alignment = { horizontal: 'center' };
+      summary.addRow(['']);
+      summary.addRow(['']);
+      summary.addRow(['Customer', 'Contact', 'Phone', 'Address', 'Suppliers', 'Qty', 'Weight(kg)', 'Volume(m³)', 'Updated']);
+      summary.getRow(4).eachCell(c => {
+        c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF173153' } };
+        c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        c.border = {
+          top: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+          left: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+          bottom: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+          right: { style: 'thin', color: { argb: 'FFD8E0EA' } }
+        };
+      });
+
+      customers.forEach(c => {
+        const suppliers = c.suppliers || [];
+        const qty = suppliers.reduce((s, x) => s + Number(x.quantity || 0), 0);
+        const weight = suppliers.reduce((s, x) => s + Number(x.weight || 0) * Number(x.quantity || 0), 0);
+        const volume = suppliers.reduce((s, x) => s + Number(x.volume || 0), 0);
+        const row = summary.addRow([
+          c.name || '-',
+          c.contact || '-',
+          c.phone || '-',
+          c.address || '-',
+          suppliers.length,
+          qty,
+          weight,
+          volume,
+          c.updatedAt ? new Date(c.updatedAt).toLocaleString('zh-CN') : '-'
+        ]);
+        row.eachCell(cell => {
+          cell.alignment = { vertical: 'middle', wrapText: true };
+          cell.border = {
+            top: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+            left: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+            bottom: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+            right: { style: 'thin', color: { argb: 'FFD8E0EA' } }
+          };
+        });
+      });
+
+      summary.getRow(4).height = 22;
+
+      // Detail sheets
+      for (const c of customers) {
+        if (!c) continue;
+        const safeName = (c.name || 'Customer').replace(/[\\\/\?\*\[\]\:]/g, '_').slice(0, 31);
+        const ws = workbook.addWorksheet(safeName, { views: [{ state: 'frozen', ySplit: 7 }] });
+
+        ws.columns = [
+          { header: 'No.', key: 'no', width: 6 },
+          { header: 'Supplier', key: 'supplier', width: 18 },
+          { header: 'Contact', key: 'contact', width: 16 },
+          { header: 'Phone', key: 'phone', width: 16 },
+          { header: 'Cargo', key: 'cargo', width: 18 },
+          { header: 'Qty', key: 'qty', width: 8 },
+          { header: 'L(cm)', key: 'l', width: 9 },
+          { header: 'W(cm)', key: 'w', width: 9 },
+          { header: 'H(cm)', key: 'h', width: 9 },
+          { header: 'Weight(kg)', key: 'weight', width: 12 },
+          { header: 'Vol(m³)', key: 'vol', width: 11 },
+          { header: 'Image', key: 'image', width: 16 },
+          { header: 'Remarks', key: 'remarks', width: 22 },
+          { header: 'Updated', key: 'updated', width: 22 }
+        ];
+
+        ws.mergeCells('A1:N1');
+        ws.getCell('A1').value = 'Supplier Cargo Consolidation Report';
+        ws.getCell('A1').font = { bold: true, size: 16, color: { argb: 'FF173153' } };
+        ws.getCell('A1').alignment = { horizontal: 'center' };
+
+        ws.mergeCells('A2:N2');
+        ws.getCell('A2').value = 'Global Vertical Logistics';
+        ws.getCell('A2').font = { bold: true, size: 12, color: { argb: 'FF667789' } };
+        ws.getCell('A2').alignment = { horizontal: 'center' };
+
+        ws.mergeCells('A4:N4');
+        ws.getCell('A4').value = `Customer: ${c.name || '-'}    Contact: ${c.contact || '-'}    Phone: ${c.phone || '-'}    Updated: ${c.updatedAt ? new Date(c.updatedAt).toLocaleString('zh-CN') : '-'}`;
+        ws.getCell('A4').font = { bold: true, size: 11, color: { argb: 'FF173153' } };
+        ws.getCell('A4').alignment = { horizontal: 'left', wrapText: true };
+
+        ws.mergeCells('A5:N5');
+        ws.getCell('A5').value = `Address: ${c.address || '-'}    Notes: ${c.notes || '-'}`;
+        ws.getCell('A5').font = { size: 10, color: { argb: 'FF445465' } };
+        ws.getCell('A5').alignment = { horizontal: 'left', wrapText: true };
+
+        const startRow = 7;
+        const headerRow = ws.getRow(startRow);
+        headerRow.values = ['No.', 'Supplier', 'Contact', 'Phone', 'Cargo', 'Qty', 'L(cm)', 'W(cm)', 'H(cm)', 'Weight(kg)', 'Vol(m³)', 'Image', 'Remarks', 'Updated'];
+        headerRow.eachCell(cell => {
+          cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF173153' } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cell.border = {
+            top: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+            left: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+            bottom: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+            right: { style: 'thin', color: { argb: 'FFD8E0EA' } }
+          };
+        });
+
+        const suppliers = c.suppliers || [];
+        let rowIndex = startRow + 1;
+        for (let i = 0; i < suppliers.length; i++) {
+          const s = suppliers[i];
+          const vol = Number(s.volume ?? calcVolume(s));
+          const row = ws.getRow(rowIndex);
+          row.values = [
+            i + 1,
+            s.supplierName || '-',
+            s.contactPerson || '-',
+            s.contactPhone || '-',
+            s.cargoName || '-',
+            Number(s.quantity || 0),
+            Number(s.length || 0),
+            Number(s.width || 0),
+            Number(s.height || 0),
+            Number(s.weight || 0),
+            vol,
+            '',
+            s.remarks || '-',
+            s.updatedAt ? new Date(s.updatedAt).toLocaleString('zh-CN') : '-'
+          ];
+          row.height = 42;
+          row.eachCell((cell, col) => {
+            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            cell.border = {
+              top: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+              left: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+              bottom: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+              right: { style: 'thin', color: { argb: 'FFD8E0EA' } }
+            };
+            if (col === 2 || col === 5 || col === 13) cell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+          });
+
+          const imgData = await fetchAsDataURL(s.image || '');
+          if (imgData) {
+            const ext = extFromDataURL(imgData);
+            const imageId = workbook.addImage({ base64: imgData.split(',')[1], extension: ext === 'jpg' ? 'jpeg' : ext });
+            ws.addImage(imageId, {
+              tl: { col: 11, row: rowIndex - 1 },
+              ext: { width: 52, height: 52 }
+            });
+          } else if (s.image) {
+            row.getCell(12).value = { text: 'Image Link', hyperlink: s.image };
+            row.getCell(12).font = { color: { argb: 'FF173153' }, underline: true };
+          }
+          rowIndex++;
+        }
+
+        const totalRow = ws.getRow(rowIndex + 1);
+        totalRow.values = [
+          'Total',
+          '',
+          '',
+          '',
+          '',
+          suppliers.reduce((sum, x) => sum + Number(x.quantity || 0), 0),
+          '',
+          '',
+          '',
+          suppliers.reduce((sum, x) => sum + Number(x.weight || 0) * Number(x.quantity || 0), 0),
+          suppliers.reduce((sum, x) => sum + Number(x.volume || 0), 0),
+          '',
+          '',
+          ''
+        ];
+        totalRow.eachCell(cell => {
+          cell.font = { bold: true, color: { argb: 'FF173153' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F6FB' } };
+          cell.border = {
+            top: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+            left: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+            bottom: { style: 'thin', color: { argb: 'FFD8E0EA' } },
+            right: { style: 'thin', color: { argb: 'FFD8E0EA' } }
+          };
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        });
+
+        ws.getRow(startRow).height = 24;
+        ws.autoFilter = {
+          from: 'A7',
+          to: 'N' + (startRow + suppliers.length)
+        };
+      }
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      saveAs(blob, `GVL_Cargo_${new Date().toISOString().slice(0,10)}.xlsx`);
+      showToast('Excel 导出成功');
+    }
+
+    function buildPrintReport(scopeCustomers) {
+      const report = $('printReport');
+      const logo = LOGO_URL;
+      report.innerHTML = scopeCustomers.map(c => {
+        const suppliers = c.suppliers || [];
+        const qty = suppliers.reduce((s, x) => s + Number(x.quantity || 0), 0);
+        const weight = suppliers.reduce((s, x) => s + Number(x.weight || 0) * Number(x.quantity || 0), 0);
+        const vol = suppliers.reduce((s, x) => s + Number(x.volume || 0), 0);
+        const rows = suppliers.map((s, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${escapeHtml(s.supplierName || '-')}</td>
+            <td>${escapeHtml(s.contactPerson || '-')}</td>
+            <td>${escapeHtml(s.contactPhone || '-')}</td>
+            <td>${escapeHtml(s.cargoName || '-')}</td>
+            <td>${escapeHtml(s.quantity ?? '-')}</td>
+            <td>${escapeHtml(s.length ?? '-')}</td>
+            <td>${escapeHtml(s.width ?? '-')}</td>
+            <td>${escapeHtml(s.height ?? '-')}</td>
+            <td>${escapeHtml(s.weight ?? '-')}</td>
+            <td>${fmtNumber(Number(s.volume ?? calcVolume(s)), 4)}</td>
+            <td>${s.image ? `<img src="${escapeHtml(s.image)}" class="report-thumb">` : '-'}</td>
+            <td>${escapeHtml(s.remarks || '-')}</td>
+            <td>${escapeHtml(s.updatedAt ? new Date(s.updatedAt).toLocaleString('zh-CN') : '-')}</td>
+          </tr>
+        `).join('');
+        return `
+          <section class="report-page">
+            <div class="report-head">
+              <div class="brand-mini">
+                <img src="${logo}" alt="logo">
+                <div>
+                  <h2>Supplier Cargo Consolidation Report</h2>
+                  <p>Global Vertical Logistics</p>
+                </div>
+              </div>
+              <div class="report-meta">
+                Customer: <strong>${escapeHtml(c.name || '-')}</strong><br>
+                Contact: ${escapeHtml(c.contact || '-')}<br>
+                Phone: ${escapeHtml(c.phone || '-')}<br>
+                Updated: ${escapeHtml(c.updatedAt ? new Date(c.updatedAt).toLocaleString('zh-CN') : '-')}
+              </div>
+            </div>
+
+            <div class="report-block">
+              <div class="report-block-hd">
+                <span>Customer Information</span>
+                <span>Address & Notes</span>
+              </div>
+              <div class="report-info">
+                <div><strong>Customer:</strong> ${escapeHtml(c.name || '-')}</div>
+                <div><strong>Contact:</strong> ${escapeHtml(c.contact || '-')}</div>
+                <div><strong>Phone:</strong> ${escapeHtml(c.phone || '-')}</div>
+                <div><strong>Updated:</strong> ${escapeHtml(c.updatedAt ? new Date(c.updatedAt).toLocaleString('zh-CN') : '-')}</div>
+                <div style="grid-column:1/-1"><strong>Address:</strong> ${escapeHtml(c.address || '-')}</div>
+                <div style="grid-column:1/-1"><strong>Notes:</strong> ${escapeHtml(c.notes || '-')}</div>
+              </div>
+            </div>
+
+            <div class="report-block" style="margin-top:16px">
+              <div class="report-block-hd">
+                <span>Supplier Detail</span>
+                <span>Records: ${suppliers.length}</span>
+              </div>
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th style="width:34px">No.</th>
+                    <th style="width:92px">Supplier</th>
+                    <th style="width:74px">Contact</th>
+                    <th style="width:86px">Phone</th>
+                    <th style="width:92px">Cargo</th>
+                    <th style="width:38px">Qty</th>
+                    <th style="width:42px">L</th>
+                    <th style="width:42px">W</th>
+                    <th style="width:42px">H</th>
+                    <th style="width:50px">Weight</th>
+                    <th style="width:52px">Vol</th>
+                    <th style="width:70px">Image</th>
+                    <th style="width:116px">Remarks</th>
+                    <th style="width:84px">Updated</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows || `<tr><td colspan="14" style="padding:16px;color:#667789">No supplier records.</td></tr>`}
+                </tbody>
+              </table>
+              <div class="report-total">
+                <span>Total Suppliers: ${suppliers.length}</span>
+                <span>Total Qty: ${qty}</span>
+                <span>Total Weight: ${fmtNumber(weight, 2)} kg</span>
+                <span>Total Volume: ${fmtNumber(vol, 4)} m³</span>
+              </div>
+            </div>
+          </section>
+        `;
+      }).join('');
+    }
+
+    async function exportToPDF() {
+      const scope = $('exportScope').value;
+      const customers = scope === 'current' ? [getSelectedCustomer()].filter(Boolean) : app.customers.slice();
+      if (!customers.length) {
+        showToast('没有可导出的客户', 'error');
+        return;
+      }
+
+      showToast('正在生成 PDF ...');
+      buildPrintReport(customers);
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('l', 'pt', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 20;
+      const contentWidth = pageWidth - margin * 2;
+
+      for (let i = 0; i < customers.length; i++) {
+        const section = $('printReport').children[i];
+        const canvas = await html2canvas(section, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff'
+        });
+        const imgData = canvas.toDataURL('image/png');
+        const imgHeight = canvas.height * contentWidth / canvas.width;
+        let remaining = imgHeight;
+        let position = 0;
+
+        if (i > 0) pdf.addPage();
+        pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, imgHeight);
+        remaining -= (pageHeight - margin * 2);
+        position = margin - (imgHeight - remaining);
+
+        while (remaining > 0) {
+          pdf.addPage();
+          pdf.addImage(imgData, 'PNG', margin, position, contentWidth, imgHeight);
+          remaining -= (pageHeight - margin * 2);
+          position -= (pageHeight - margin * 2);
+        }
+      }
+
+      pdf.save(`GVL_Cargo_${new Date().toISOString().slice(0,10)}.pdf`);
+      showToast('PDF 导出成功');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      $('customerSearch').addEventListener('input', renderCustomerList);
+      syncAll();
+    });
+
+    // Expose for inline handlers
+    window.selectCustomer = selectCustomer;
+    window.openCustomerModal = openCustomerModal;
+    window.saveCustomerFromModal = saveCustomerFromModal;
+    window.deleteCustomer = deleteCustomer;
+    window.deleteCustomerByModal = deleteCustomerByModal;
+    window.saveCurrentCustomer = saveCurrentCustomer;
+    window.openSupplierModal = openSupplierModal;
+    window.saveSupplierFromModal = saveSupplierFromModal;
+    window.deleteSupplier = deleteSupplier;
+    window.deleteSupplierByModal = deleteSupplierByModal;
+    window.previewSupplierImage = previewSupplierImage;
+    window.previewSupplierImageUrl = previewSupplierImageUrl;
+    window.backupData = backupData;
+    window.importData = importData;
+    window.exportToExcel = exportToExcel;
+    window.exportToPDF = exportToPDF;
+    window.refreshView = refreshView;
+    window.closeModal = closeModal;
+    window.openImageViewer = openImageViewer;
+  </script>
+</body>
+</html>
